@@ -5,18 +5,17 @@ import styles from './page.module.css'
 import { FilePicker } from './file-picker'
 import { StepPanel } from './step-panel'
 
-const BLOCKED = 'Waiting for the previous step to complete.'
+const UPLOAD_BLOCKED = 'Both health checks must pass before uploading.'
 
 /**
- * Three sequential steps: health checks of the two services, then the real
- * upload through WindChill.
+ * Two independent health checks (WindChill Integration and Storage), then the
+ * real upload through WindChill. The health checks can run in any order and
+ * one failing does not block the other; only the upload waits for both.
  */
 export function IntegrationFlow() {
-  const [completedSteps, setCompletedSteps] = useState(0)
+  const [windchillHealthy, setWindchillHealthy] = useState(false)
+  const [storageHealthy, setStorageHealthy] = useState(false)
   const [file, setFile] = useState<File | null>(null)
-
-  const markComplete = (step: number) => () =>
-    setCompletedSteps((current) => Math.max(current, step))
 
   function uploadToWindchill() {
     const body = new FormData()
@@ -33,9 +32,8 @@ export function IntegrationFlow() {
           actionLabel="Run health check"
           request={() => fetch('/api/windchill-integration/health')}
           enabled
-          blockedMessage={BLOCKED}
-          doneMessage="Healthy — ready for the next step."
-          onComplete={markComplete(1)}
+          doneMessage="Healthy."
+          onComplete={() => setWindchillHealthy(true)}
         />
       </section>
 
@@ -45,10 +43,9 @@ export function IntegrationFlow() {
           description="Step 2 — health check of the Storage Microservice"
           actionLabel="Run health check"
           request={() => fetch('/api/storage/health')}
-          enabled={completedSteps >= 1}
-          blockedMessage={BLOCKED}
-          doneMessage="Healthy — ready for the next step."
-          onComplete={markComplete(2)}
+          enabled
+          doneMessage="Healthy."
+          onComplete={() => setStorageHealthy(true)}
         />
       </section>
 
@@ -58,12 +55,11 @@ export function IntegrationFlow() {
           description="Step 3 — upload the file to WindChill, which stores it through the Storage Microservice"
           actionLabel="Upload to WindChill"
           request={uploadToWindchill}
-          enabled={completedSteps >= 2}
-          blockedMessage={BLOCKED}
+          enabled={windchillHealthy && storageHealthy}
+          blockedMessage={UPLOAD_BLOCKED}
           canRun={file !== null}
           doneMessage="Upload complete."
           resetKey={file}
-          onComplete={markComplete(3)}
         >
           <FilePicker file={file} onChange={setFile} />
         </StepPanel>

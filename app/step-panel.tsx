@@ -16,7 +16,7 @@ type Props = {
   /** False while a previous step still has to complete. */
   enabled: boolean
   /** Message shown while the step cannot run yet. */
-  blockedMessage: string
+  blockedMessage?: string
   /** False when the step has what it needs but something is missing (e.g. no file). */
   canRun?: boolean
   doneMessage: string
