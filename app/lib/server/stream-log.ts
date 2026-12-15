@@ -52,6 +52,12 @@ export async function readUploadedFile(
   return file
 }
 
+/** Extracts the token from an incoming `Authorization: Bearer <token>` header. */
+export function readBearerToken(request: Request): string | undefined {
+  const match = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)
+  return match?.[1].trim() || undefined
+}
+
 /**
  * Performs an HTTP request and relays status, headers and every body chunk
  * to the log as they arrive. Throws on non-2xx.

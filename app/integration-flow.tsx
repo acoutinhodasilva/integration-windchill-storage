@@ -4,6 +4,7 @@ import { useState } from 'react'
 import styles from './page.module.css'
 import { FilePicker } from './file-picker'
 import { StepPanel } from './step-panel'
+import { TokenInput } from './token-input'
 
 const UPLOAD_BLOCKED = 'Both health checks must pass before uploading.'
 
@@ -16,6 +17,21 @@ export function IntegrationFlow() {
   const [windchillHealthy, setWindchillHealthy] = useState(false)
   const [storageHealthy, setStorageHealthy] = useState(false)
   const [file, setFile] = useState<File | null>(null)
+  const [token, setToken] = useState('')
+
+  /** `Authorization: Bearer` header when a token was typed; empty otherwise. */
+  const authHeaders = (): HeadersInit =>
+    token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {}
+
+  /** A new token invalidates the previous health check result. */
+  function changeToken(next: string) {
+    setToken(next)
+    setWindchillHealthy(false)
+  }
+
+  function checkWindchillHealth() {
+    return fetch('/api/windchill-integration/health', { headers: authHeaders() })
+  }
 
   function uploadToWindchill() {
     const body = new FormData()
@@ -30,11 +46,14 @@ export function IntegrationFlow() {
           title="WindChill Integration"
           description="Step 1 — health check of the WindChill Integration Service"
           actionLabel="Run health check"
-          request={() => fetch('/api/windchill-integration/health')}
+          request={checkWindchillHealth}
           enabled
           doneMessage="Healthy."
+          resetKey={token}
           onComplete={() => setWindchillHealthy(true)}
-        />
+        >
+          <TokenInput value={token} onChange={changeToken} />
+        </StepPanel>
       </section>
 
       <section className={styles.panel}>
